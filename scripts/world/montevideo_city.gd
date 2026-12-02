@@ -567,7 +567,7 @@ func _independencia_palms(raw: Array) -> void:
 	node.name = "Palmeras"
 	node.multimesh = multi
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
+	_sumar_vegetacion(node)
 	_palm_count = spots.size()
 
 
@@ -774,7 +774,7 @@ func _matriz_planes(raw: Array) -> void:
 	material.roughness = 0.9
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	node.material_override = material
-	add_child(node)
+	_sumar_vegetacion(node)
 	_plane_count = spots.size()
 
 
@@ -834,7 +834,7 @@ func _matriz_palms(raw: Array) -> void:
 	node.name = "PalmerasMatriz"
 	node.multimesh = multi
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
+	_sumar_vegetacion(node)
 	_palm_count += spots.size()
 
 
@@ -951,8 +951,15 @@ func _trees(raw_trees: Array) -> void:
 	material.roughness = 0.92
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	node.material_override = material
-	add_child(node)
+	_sumar_vegetacion(node)
 	_tree_count = spots.size() + _palm_count + _plane_count
+
+
+func _sumar_vegetacion(node: MultiMeshInstance3D) -> void:
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.add_to_group("vegetacion")
+	Game.aplicar_corte_vegetacion(node)
+	add_child(node)
 
 
 func _add_tree(spots: Array[Vector3], at: Vector3) -> void:
