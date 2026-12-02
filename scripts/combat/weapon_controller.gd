@@ -120,6 +120,21 @@ func _tick_gun(delta: float) -> void:
 		try_fire()
 
 
+func apply_loadout(slot: int, magazines: PackedInt32Array, holstered: bool) -> void:
+	if weapons.is_empty() or ammo.is_empty():
+		return
+	index = clampi(slot, 0, weapons.size() - 1)
+	for i in mini(magazines.size(), ammo.size()):
+		ammo[i] = clampi(magazines[i], 0, weapons[i].magazine)
+	equipped = not holstered
+	reload_left = 0.0
+	_burst_left = 0
+	cooldown = 0.0
+	_bloom = 0.0
+	ammo_changed.emit()
+	_present()
+
+
 func select_index(slot: int) -> void:
 	if slot < 0 or slot >= weapons.size() or reload_left > 0.0:
 		return

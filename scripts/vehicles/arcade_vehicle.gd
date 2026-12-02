@@ -353,7 +353,7 @@ func _catch_player(quarry: Node3D) -> void:
 	if _mind != null and _mind.plan != &"pursue" and _mind.plan != &"combat":
 		return
 	if global_position.distance_to(quarry.global_position) < 2.5 and horizontal_speed() < 4.0:
-		Game.reload_session()
+		Game.notify_player_down()
 
 
 func _focus_point() -> Vector3:
@@ -831,7 +831,9 @@ func _dress() -> void:
 
 func _on_died() -> void:
 	if occupied_by != null or is_in_group("player_vehicle"):
-		Game.reload_session()
+		controlled = false
+		velocity = Vector3.ZERO
+		Game.notify_player_down()
 		return
 	if reserved_key >= 0 and graph != null:
 		graph.release(reserved_key, self)

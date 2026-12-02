@@ -64,7 +64,19 @@ static func play_death(visual: Node3D) -> bool:
 	return true
 
 
+static func revive(visual: Node3D) -> void:
+	if visual == null:
+		return
+	var motion := visual.get_node_or_null("Actor/Motion") as ActorMotion
+	if motion == null:
+		return
+	motion.revive()
+
+
 static func hold_gun(visual: Node3D, viewmodel: bool) -> void:
+	var motion := visual.get_node_or_null("Actor/Motion") as ActorMotion
+	if motion != null and motion.dead:
+		return
 	var gun := visual.find_child("Gun", true, false) as Node3D
 	if gun == null:
 		return
@@ -91,7 +103,6 @@ static func hold_gun(visual: Node3D, viewmodel: bool) -> void:
 	gun.scale = fit
 	gun.position = Vector3(0.0, 0.02, 0.0)
 	var forward := -visual.global_basis.z
-	var motion := visual.get_node_or_null("Actor/Motion") as ActorMotion
 	if motion != null:
 		forward = forward.rotated(visual.global_basis.x, -(motion.pitch + motion.kick))
 	var up := visual.global_basis.y

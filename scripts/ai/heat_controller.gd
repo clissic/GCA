@@ -23,16 +23,12 @@ func _process(delta: float) -> void:
 	else:
 		heat = maxf(0.0, heat - DECAY * delta)
 	heat = minf(heat, 100.0)
-	var new_level := 0
-	if heat > 0.0:
-		new_level = clampi(int((heat - 0.01) / 25.0) + 1, 1, 4)
+	var new_level := _level_for(heat)
 	if new_level != level:
 		level = new_level
 		EventBus.heat_changed.emit(level)
 	if level == 0:
-		if _pursuer != null and is_instance_valid(_pursuer):
-			_pursuer.queue_free()
-		_pursuer = null
+		_drop_pursuer()
 		return
 	if _pursuer != null and is_instance_valid(_pursuer):
 		return
@@ -40,6 +36,33 @@ func _process(delta: float) -> void:
 	if _respawn <= 0.0:
 		_spawn_pursuer()
 		_respawn = 5.0
+
+
+func calm() -> void:
+	apply_heat(0.0)
+
+
+func apply_heat(value: float) -> void:
+	heat = clampf(value, 0.0, 100.0)
+	grace = 2.2 if heat > 0.0 else 0.0
+	var new_level := _level_for(heat)
+	if new_level != level:
+		level = new_level
+		EventBus.heat_changed.emit(level)
+	if level == 0:
+		_drop_pursuer()
+
+
+func _level_for(value: float) -> int:
+	if value <= 0.0:
+		return 0
+	return clampi(int((value - 0.01) / 25.0) + 1, 1, 4)
+
+
+func _drop_pursuer() -> void:
+	if _pursuer != null and is_instance_valid(_pursuer):
+		_pursuer.queue_free()
+	_pursuer = null
 
 
 func _on_damaged(target: Node, _amount: float, source: Node) -> void:

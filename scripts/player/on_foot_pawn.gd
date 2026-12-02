@@ -194,27 +194,88 @@ func enter_vehicle(car: ArcadeVehicle) -> void:
 	EventBus.entered_vehicle.emit(self, car)
 
 
-func exit_vehicle() -> void:
+func exit_vehicle(forced: bool = false) -> void:
 	if vehicle == null:
 		return
 	var car := vehicle
 	var drop := car.find_exit_position()
 	if drop == Vector3.INF:
-		return
+		if not forced:
+			return
+		# Si el auto quedó trabado, lo soltamos al costado igual.
+		drop = car.global_position + car.global_basis.x * 1.8
+		drop.y = car.global_position.y + 0.15
 	seated = false
 	vehicle = null
-	reparent(get_tree().current_scene)
+	var scene := get_tree().current_scene
+	if scene == null:
+		scene = car.get_parent()
+	reparent(scene)
 	global_position = drop
-	rotation = Vector3(0, car.rotation.y, 0)
+	global_rotation = Vector3(0.0, car.global_rotation.y, 0.0)
 	$CollisionShape3D.disabled = false
 	collision_layer = Layers.PAWN
 	collision_mask = Layers.WORLD | Layers.VEHICLE | Layers.PEDESTRIAN
 	set_physics_process(true)
 	controlled = true
 	velocity = Vector3.ZERO
+	visual.rotation = Vector3.ZERO
+	visual.position = Vector3.ZERO
 	car.unboard()
 	Game.set_controlled(self)
 	EventBus.exited_vehicle.emit(self, car)
+	reset_physics_interpolation()
+
+
+func stand_at(at: Vector3, yaw: float) -> void:
+	if seated:
+		exit_vehicle(true)
+	controlled = true
+	set_physics_process(true)
+	set_process(true)
+	var shape_node := get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if shape_node != null:
+		shape_node.disabled = false
+	collision_layer = Layers.PAWN
+	collision_mask = Layers.WORLD | Layers.VEHICLE | Layers.PEDESTRIAN
+	velocity = Vector3.ZERO
+	global_position = at
+	global_rotation = Vector3(0.0, yaw, 0.0)
+	if visual != null:
+		visual.visible = true
+		visual.position = Vector3.ZERO
+		visual.rotation = Vector3.ZERO
+		visual.scale = Vector3.ONE
+	weapon.accepting_input = true
+	reset_physics_interpolation()
+
+
+func knock_out() -> void:
+	if seated:
+		exit_vehicle(true)
+	controlled = false
+	set_physics_process(false)
+	weapon.accepting_input = false
+	velocity = Vector3.ZERO
+	if visual != null:
+		visual.visible = true
+		FigureVisual.play_death(visual)
+	if damageable.health > 0.0:
+		damageable.health = 0.0
+		damageable.health_changed.emit(0.0, damageable.max_health)
+
+
+func recover_at(at: Vector3, yaw: float) -> void:
+	stand_at(at, yaw)
+	FigureVisual.revive(visual)
+	damageable.health = damageable.max_health
+	damageable.iframe = 0.75
+	damageable.health_changed.emit(damageable.health, damageable.max_health)
+	weapon.reload_left = 0.0
+	weapon.accepting_input = true
+	_hurt = 0.0
+	_recoil = Vector3.ZERO
+	Game.set_controlled(self)
 
 
 func horizontal_speed() -> float:
@@ -234,11 +295,8 @@ func _recover_visual(delta: float) -> void:
 
 
 func _on_died() -> void:
-	controlled = false
-	set_physics_process(false)
-	FigureVisual.play_death(visual)
-	await get_tree().create_timer(1.1).timeout
-	Game.reload_session()
+	# La ciudad sigue cargada: Game espera el clip y nos deja en el spawn.
+	Game.notify_player_down()
 
 
 func add_shove(push: Vector3) -> void:
