@@ -37,6 +37,8 @@ func _maintain() -> void:
 		if not (node is Pedestrian):
 			continue
 		var ped := node as Pedestrian
+		if ped.oficial:
+			continue
 		if ped.state == Pedestrian.State.DEAD:
 			continue
 		if ped.global_position.distance_to(focus) > despawn_radius:

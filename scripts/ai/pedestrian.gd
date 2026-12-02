@@ -8,6 +8,7 @@ const FLEE_SPEED := 6.1
 var points: PackedVector3Array = PackedVector3Array()
 var state := State.WALK
 var mind = null
+var oficial := false
 var _target := Vector3.ZERO
 var _threat := Vector3.ZERO
 var _avoid_wait := 0.0
@@ -33,14 +34,14 @@ func _ready() -> void:
 	agent.radius = 0.35
 	agent.height = 1.7
 	agent.max_speed = 1.7
-	agent.avoidance_enabled = true
+	agent.avoidance_enabled = not oficial
 	if not agent.velocity_computed.is_connected(_on_velocity):
 		agent.velocity_computed.connect(_on_velocity)
 	damageable.died.connect(_on_died)
 	damageable.health_changed.connect(_on_hurt)
 	mind = (load("res://scripts/ai/mind/agent_mind.gd") as Script).new()
 	mind.name = "Mind"
-	mind.role = 0
+	mind.role = 1 if oficial else 0
 	add_child(mind)
 	_build_figure()
 	_pick_target(false)
@@ -58,13 +59,21 @@ func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
 	_follow_plan()
+	if oficial and state != State.DEAD:
+		_arrestar_si_alcanza()
 	if mind != null and mind.plan == &"alert":
 		_face(mind.stimulus_at)
 		_step_limbs(delta)
 		_apply(Vector3.ZERO)
 		return
-	agent.max_speed = FLEE_SPEED + 0.3 if state == State.FLEE else 1.7
-	if state != State.FLEE and Vector2(velocity.x, velocity.z).length() < 0.18 and not agent.is_navigation_finished():
+	var persigue := _plan == &"pursue" or _plan == &"combat"
+	if persigue:
+		agent.max_speed = 4.8
+	elif state == State.FLEE:
+		agent.max_speed = FLEE_SPEED + 0.3
+	else:
+		agent.max_speed = 1.7
+	if not persigue and state != State.FLEE and Vector2(velocity.x, velocity.z).length() < 0.18 and not agent.is_navigation_finished():
 		_stuck += delta
 		if _stuck > 1.1:
 			_stuck = 0.0
@@ -75,7 +84,7 @@ func _physics_process(delta: float) -> void:
 		_stuck = 0.0
 		if mind != null:
 			mind.blocked = false
-	if agent.is_navigation_finished():
+	if not persigue and agent.is_navigation_finished():
 		_pick_target(state == State.FLEE)
 	_step_limbs(delta)
 	var desired := _desired_direction() * _speed()
@@ -99,6 +108,8 @@ func _follow_plan() -> void:
 		elif next == &"flee" and _target.distance_squared_to(mind.stimulus_at) < 36.0:
 			_threat = mind.stimulus_at
 			_pick_target(true)
+		elif next == &"pursue" or next == &"combat":
+			_acercar_objetivo()
 		return
 	_plan = next
 	state = State.FLEE if next == &"flee" else State.WALK
@@ -108,8 +119,34 @@ func _follow_plan() -> void:
 	elif next == &"investigate":
 		_target = mind.stimulus_at
 		agent.target_position = _target
+	elif next == &"pursue" or next == &"combat":
+		_acercar_objetivo()
 	elif next == &"wander":
 		_pick_target(false)
+
+
+func _acercar_objetivo() -> void:
+	var dest := global_position
+	var quarry = Game.player
+	if quarry != null and is_instance_valid(quarry):
+		dest = quarry.global_position
+	elif mind != null and mind.has_stimulus:
+		dest = mind.stimulus_at
+	if _target.distance_squared_to(dest) > 2.25:
+		_target = dest
+		agent.target_position = dest
+
+
+func _arrestar_si_alcanza() -> void:
+	var quarry = Game.player
+	if quarry == null or not is_instance_valid(quarry):
+		return
+	if quarry.get("seated") == true:
+		return
+	if _plan != &"pursue" and _plan != &"combat":
+		return
+	if global_position.distance_to(quarry.global_position) < 2.3:
+		Game.notify_player_down()
 
 
 func _face(at: Vector3) -> void:
@@ -135,6 +172,8 @@ func _desired_direction() -> Vector3:
 
 
 func _speed() -> float:
+	if _plan == &"pursue" or _plan == &"combat":
+		return 4.4
 	return FLEE_SPEED if state == State.FLEE else 1.35
 
 
@@ -203,7 +242,7 @@ func _build_figure() -> void:
 func _step_limbs(delta: float) -> void:
 	var moving := Vector2(velocity.x, velocity.z).length() > 0.2
 	var gait := 0.0
-	if mind != null and mind.plan == &"flee":
+	if mind != null and (mind.plan == &"flee" or mind.plan == &"pursue" or mind.plan == &"combat"):
 		gait = 1.0
 		_step += delta * 9.2
 	elif moving:

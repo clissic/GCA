@@ -1,0 +1,10 @@
+Sirena de patrulla — assets/audio/siren.wav
+
+Tono de dos notas generado para este proyecto (740 Hz y 980 Hz, un segundo
+y dos décimas, mono). No proviene de una biblioteca de terceros.
+
+Licencia: CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+
+El resto del audio del juego (motor, disparo, impacto) está en
+assets/models/kenney/CREDITS.txt.

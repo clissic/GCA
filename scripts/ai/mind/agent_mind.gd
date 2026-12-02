@@ -239,7 +239,7 @@ func _sense_player() -> void:
 	var to := player.global_position - body.global_position
 	to.y = 0.0
 	var distance := to.length()
-	if distance < 6.0 or (distance < SIGHT_RANGE and _in_front(to) and _clear_view(player)):
+	if _en_cono(to, distance) and (distance < 6.0 or _clear_view(player)):
 		seen_player = true
 	var carried := player.get_node_or_null("WeaponController")
 	if carried == null or carried.get("equipped") != true:
@@ -283,6 +283,18 @@ func _player_distance() -> float:
 	if Game.player == null or body == null:
 		return 999.0
 	return body.global_position.distance_to(Game.player.global_position)
+
+
+## El cono de Senses ya resuelto este ciclo (burbuja corta o alcance y ángulo,
+## con rayo libre fuera de la burbuja). El calor lo lee y no lo vuelve a medir.
+func ve_al_jugador() -> bool:
+	return seen_player
+
+
+func _en_cono(to: Vector3, distance: float) -> bool:
+	if distance < 6.0:
+		return true
+	return distance < SIGHT_RANGE and _in_front(to)
 
 
 func _in_front(to: Vector3) -> bool:
