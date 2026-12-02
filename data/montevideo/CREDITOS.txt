@@ -1,0 +1,33 @@
+Ciudad Vieja — datos del mapa jugable
+
+Calles, cruces, costa, agua y plantas de edificios:
+© colaboradores de OpenStreetMap
+Licencia Open Database License (ODbL) 1.0
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1.0/
+
+Este archivo es un extracto propio, consultado a Overpass el 1 de diciembre de 2026
+(bbox aproximado: lon -56.2145 a -56.1972, lat -34.9108 a -34.9026).
+Las alturas salen de las etiquetas height o building:levels; si faltan, se usa una altura de manzana.
+Los polígonos se extruyen en el juego. No se copiaron mallas, teselas ni archivos de Ahí Voy.
+Plaza Independencia (data/montevideo/independencia.json) sale del mismo extracto:
+la planta, los cuatro canteros, las fuentes, los caminos y los árboles marcados en OpenStreetMap.
+El monumento es una lectura del conjunto de Zanelli (1923) y del mausoleo de Ríos y Morón (1977):
+pedestal de granito, estatua ecuestre, escalinatas laterales y mastaba-lucernario hacia el este.
+La Torre Ejecutiva (56 m, multipolígono OSM) lleva el pórtico de la plaza, la fachada de vidrio
+y la máscara metálica. El anexo y el puente sobre San José salen de los mismos datos.
+El Radisson Victoria Plaza usa las dos plantas de OSM: la Torre Sur de ladrillo (1952, SEPRA)
+con basamento y pórtico a la plaza, y la Torre Norte de cristal azul (1996, 115 m). El puente cruza Colonia.
+Plaza Matriz (data/montevideo/matriz.json) usa la planta, las cuatro diagonales, el anillo
+de la fuente y los bancos marcados en OpenStreetMap. La fuente es la de mármol de Juan Ferrari (1871):
+estanque circular y tres platos. Los plátanos en doble hilera y las palmeras de Sarandí salen de
+fotografías, porque OpenStreetMap no trae ese arbolado. La Catedral Metropolitana sigue la planta de OSM:
+nave, pórtico de orden colosal, dos torres con cúpulas de azulejo y cúpula sobre el crucero.
+
+La Licencia de Datos Abiertos de Uruguay (Decreto 54/017) cubre el LiDAR 2024,
+las parcelas y la ortofoto de la Intendencia de Montevideo. Esas capas no están
+en este primer mapa. Cuando se incorporen, hay que citar al proveedor, el nombre
+de la licencia, el conjunto de datos y las modificaciones.
+
+Texturas de calzada: Kenney, CC0. Ver assets/textures/CREDITS.txt.
+Veredas, revoque, parques, senderos y azoteas: ambientCG, CC0. Ver assets/textures/library/CREDITS.txt.

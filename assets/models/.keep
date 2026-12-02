@@ -1,0 +1,2 @@
+Los glb exportados desde Blender se colocan en esta carpeta.
+El bloqueo actual se genera en scripts/world/mesh_factory.gd y se reemplaza cambiando el hijo visual.

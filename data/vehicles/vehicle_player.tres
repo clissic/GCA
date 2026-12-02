@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="VehicleStats" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/vehicles/vehicle_stats.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+acceleration = 11.0
+brake = 22.0
+reverse_acceleration = 7.0
+max_speed = 16.0
+max_reverse = 6.0
+coast = 3.2
+turn_rate_low = 2.7
+turn_rate_high = 0.85
+grip = 3.4
+bounce = 0.4
+impact_threshold = 7.0
+impact_scale = 3.2
+max_health = 120.0

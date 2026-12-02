@@ -1,0 +1,11 @@
+Biblioteca de superficies: ambientCG, licencia CC0 1.0.
+Se pueden usar, modificar y distribuir, incluso en un juego comercial. La atribución no es obligatoria.
+https://ambientcg.com/
+https://ambientcg.com/license
+
+Veredas: Paving Stones 107.
+Paredes y fachadas: Plaster 001, con ventanas dibujadas encima para la escala del juego.
+  facade_a revoque crema, facade_b revoque rosa, facade_c revoque de piedra.
+Parques: Grass 004.
+Senderos: Gravel 020.
+Azoteas: Roofing Tiles 004, aclaradas para que se lean desde la cámara.

@@ -1,0 +1,13 @@
+Personajes: Kenney, Animated Characters Protagonists 1.2 (kenney.nl), licencia CC0 1.0.
+Modelos character-medium, character-feminine y character-large, con las animaciones Idle, Walk, Run y Death y las pieles criminal, skater y cyborg.
+El frente de esos modelos es +Z; el juego los gira 180° para que miren hacia -Z, y los escala a 1.78 m.
+Caminar, correr, retroceder y el giro de cadera al moverse de costado usan esas animaciones según la velocidad que ya tenía el personaje.
+
+Vehículos: Kenney, Car Kit 3.1 (kenney.nl), licencia CC0 1.0.
+Sedán, hatchback deportivo, SUV, van, taxi, camión y patrullero, con la textura colormap.png.
+El frente de esos modelos es +Z; el juego los gira 180° y las ruedas giran con la velocidad del auto.
+
+Armas: Kenney, Blaster Kit 2.1 (kenney.nl), licencia CC0 1.0.
+Pistola (blaster-c), ametralladora (blaster-d), escopeta (blaster-o), francotirador (blaster-f) y bazooka (blaster-a).
+El cañón apunta a -Z, igual que el disparo del juego.
+La atribución no es obligatoria. https://creativecommons.org/publicdomain/zero/1.0/

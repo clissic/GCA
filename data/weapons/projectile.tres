@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="WeaponResource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_resource.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/projectile.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "projectile"
+label = "Bazooka"
+kind = 1
+damage = 55.0
+rate = 0.7
+weapon_range = 38.0
+spread_degrees = 0.35
+magazine = 4
+reload_time = 2.55
+automatic = false
+burst_count = 1
+burst_gap = 0.07
+recoil = 0.0
+knockback = 9.0
+bloom = 0.0
+gravity = 4.2
+projectile_scene = ExtResource("2")
+blast_radius = 4.2
+projectile_speed = 28.0

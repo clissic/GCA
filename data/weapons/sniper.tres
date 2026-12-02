@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="WeaponResource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_resource.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "sniper"
+label = "Francotirador"
+kind = 0
+damage = 62.0
+rate = 0.62
+weapon_range = 90.0
+spread_degrees = 1.35
+magazine = 5
+reload_time = 2.25
+automatic = false
+burst_count = 1
+burst_gap = 0.07
+recoil = 0.0
+knockback = 8.0
+bloom = 0.0
+gravity = 0.0
+blast_radius = 0.0
+projectile_speed = 140.0

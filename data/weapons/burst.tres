@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="WeaponResource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_resource.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "burst"
+label = "Ametralladora"
+kind = 0
+damage = 8.0
+rate = 2.4
+weapon_range = 34.0
+spread_degrees = 1.1
+magazine = 30
+reload_time = 2.05
+automatic = false
+burst_count = 3
+burst_gap = 0.065
+recoil = 0.0
+knockback = 2.2
+bloom = 1.15
+gravity = 0.0
+blast_radius = 0.0
+projectile_speed = 108.0

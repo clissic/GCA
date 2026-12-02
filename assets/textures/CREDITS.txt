@@ -1,0 +1,8 @@
+Calzadas (recta, curva, cruce, T, rampa y puente): Kenney (kenney.nl), licencia CC0 1.0.
+Se pueden usar, modificar y distribuir, incluso en un juego comercial. La atribución no es obligatoria.
+https://kenney.nl/assets/road-textures
+
+La calzada de Ciudad Vieja usa los colores de esa textura, con el cordón y la línea central más anchos para que se lean desde la cámara del juego (road_city.png).
+Veredas, revoque, parques, senderos y azoteas: ambientCG, CC0. Ver assets/textures/library/CREDITS.txt.
+Las fachadas de vidrio de esa biblioteca no se usaron: no corresponden a Ciudad Vieja.
+El revoque lleva ventanas propias para que los pisos se lean desde la cámara.
