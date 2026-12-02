@@ -47,3 +47,13 @@ func play_death() -> void:
 	_clip = "Death"
 	_player.speed_scale = 1.0
 	_player.play("Death", 0.08)
+
+
+func revive() -> void:
+	dead = false
+	_clip = ""
+	if _player == null:
+		return
+	_player.speed_scale = 1.0
+	_player.play("Idle", 0.12)
+	_clip = "Idle"
