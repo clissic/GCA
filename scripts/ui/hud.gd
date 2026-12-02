@@ -5,6 +5,7 @@ var _speed: Label
 var _weapon: Label
 var _ammo: Label
 var _heat: Label
+var _aviso: Control
 var _fps: Label
 var _pause: Label
 var _crosshair: Control
@@ -49,6 +50,11 @@ func _process(delta: float) -> void:
 	var heat := get_tree().get_first_node_in_group("heat")
 	if heat != null and "level" in heat:
 		_heat.text = "Heat  %d" % int(heat.level)
+	if _aviso != null:
+		var visto := false
+		if heat != null and heat.get("jugador_visto") == true:
+			visto = true
+		_aviso.visible = visto
 	_fps.text = "FPS  %d" % Engine.get_frames_per_second()
 	_pause.visible = get_tree().paused
 	var camera := get_viewport().get_camera_3d()
@@ -143,6 +149,7 @@ func _build() -> void:
 	_weapon.add_theme_font_size_override("font_size", 22)
 	_ammo.add_theme_font_size_override("font_size", 20)
 	_build_minimap()
+	_build_aviso()
 	_build_crosshair()
 	_build_scope()
 	var map_script: Script = load("res://scripts/ui/city_map.gd")
@@ -261,6 +268,34 @@ func _line(parent: Node, text: String) -> Label:
 	label.text = text
 	parent.add_child(label)
 	return label
+
+
+func _build_aviso() -> void:
+	var caja := HBoxContainer.new()
+	caja.name = "ALaVista"
+	caja.visible = false
+	caja.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caja.alignment = BoxContainer.ALIGNMENT_CENTER
+	caja.add_theme_constant_override("separation", 10)
+	caja.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	caja.offset_left = -130.0
+	caja.offset_top = 16.0
+	caja.offset_right = 130.0
+	caja.offset_bottom = 58.0
+	add_child(caja)
+	var faro := ColorRect.new()
+	faro.name = "Faro"
+	faro.custom_minimum_size = Vector2(22.0, 22.0)
+	faro.color = Color(0.92, 0.12, 0.10)
+	faro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caja.add_child(faro)
+	var texto := Label.new()
+	texto.text = "A LA VISTA"
+	texto.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texto.add_theme_font_size_override("font_size", 26)
+	texto.add_theme_color_override("font_color", Color(0.96, 0.18, 0.12))
+	caja.add_child(texto)
+	_aviso = caja
 
 
 func _build_minimap() -> void:

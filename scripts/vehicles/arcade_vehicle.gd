@@ -32,6 +32,9 @@ var _shove := Vector3.ZERO
 var _loose := 0.0
 var _replan := 0.0
 var _mind = null
+var _corte := false
+var _oficial_afuera := false
+var _sirena: AudioStreamPlayer3D
 
 
 func _ready() -> void:
@@ -58,7 +61,7 @@ func _ready() -> void:
 
 
 func can_be_entered() -> bool:
-	return mode != Mode.PURSUIT and occupied_by == null and horizontal_speed() < 2.6
+	return not _corte and mode != Mode.PURSUIT and occupied_by == null and horizontal_speed() < 2.6
 
 
 func board(pawn: OnFootPawn) -> void:
@@ -118,6 +121,94 @@ func set_pursuit(road_graph: RoadGraph) -> void:
 	var police = _ensure_mind(1)
 	if Game.player != null:
 		police.note(Game.player.global_position)
+	persistent = true
+	add_to_group("patrulla")
+	_poner_sirena()
+
+
+func poner_corte(road_graph: RoadGraph, lane: int) -> bool:
+	graph = road_graph
+	mode = Mode.PLAYER
+	controlled = false
+	_corte = true
+	persistent = true
+	lane_id = lane
+	stats = load("res://data/vehicles/vehicle_pursuit.tres") as VehicleStats
+	damageable.max_health = stats.max_health
+	damageable.health = stats.max_health
+	apply_model("police")
+	if graph == null or not graph.try_reserve(lane, self):
+		return false
+	reserved_key = lane
+	_ensure_mind(1)
+	add_to_group("corte")
+	_poner_sirena()
+	return true
+
+
+func bajar_oficial():
+	if _oficial_afuera:
+		return null
+	_oficial_afuera = true
+	var spot := find_exit_position()
+	if spot == Vector3.INF:
+		spot = global_position + global_basis.x * 2.4 + Vector3(0.0, 0.15, 0.0)
+	var afuera := spot - global_position
+	afuera.y = 0.0
+	if afuera.length() < 2.2:
+		if afuera.length() < 0.2:
+			afuera = global_basis.x
+		spot = global_position + afuera.normalized() * 2.4 + Vector3(0.0, 0.15, 0.0)
+	var spawned := (load("res://scenes/ai/pedestrian.tscn") as PackedScene).instantiate()
+	if not (spawned is Pedestrian):
+		if spawned is Node:
+			(spawned as Node).free()
+		_oficial_afuera = false
+		return null
+	var ped := spawned as Pedestrian
+	ped.oficial = true
+	var parent := get_parent()
+	if parent == null:
+		ped.free()
+		_oficial_afuera = false
+		return null
+	parent.add_child(ped)
+	ped.global_position = spot
+	var host := get_tree().get_first_node_in_group("road_graph_host")
+	var wander := PackedVector3Array()
+	if host != null and "wander_points" in host:
+		wander = host.wander_points
+	ped.setup(wander)
+	if Game.player != null and ped.mind != null:
+		ped.mind.note(Game.player.global_position)
+	return ped
+
+
+func tiene_sirena() -> bool:
+	return _sirena != null and is_instance_valid(_sirena) and _sirena.playing
+
+
+func _poner_sirena() -> void:
+	if _sirena != null and is_instance_valid(_sirena):
+		if not _sirena.playing:
+			_sirena.play()
+		return
+	var nodo := AudioStreamPlayer3D.new()
+	nodo.name = "Sirena"
+	nodo.bus = "Vehicles"
+	var asset := load("res://assets/audio/siren.wav")
+	if asset is AudioStreamWAV:
+		var looped := (asset as AudioStreamWAV).duplicate() as AudioStreamWAV
+		looped.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		nodo.stream = looped
+	else:
+		nodo.stream = asset
+	nodo.max_distance = 70.0
+	nodo.unit_size = 12.0
+	nodo.volume_db = -8.0
+	add_child(nodo)
+	nodo.play()
+	_sirena = nodo
 
 
 func horizontal_speed() -> float:
@@ -144,6 +235,13 @@ func find_exit_position() -> Vector3:
 func _physics_process(delta: float) -> void:
 	if _loose > 0.0:
 		_loose = maxf(_loose - delta, 0.0)
+	if _corte:
+		drive(delta, 0.0, 1.0, 0.0)
+		_align_visual(delta)
+		_spin_wheels(delta)
+		if engine_audio != null:
+			engine_audio.update_speed(horizontal_speed(), stats.max_speed)
+		return
 	if controlled:
 		var throttle := Input.get_action_strength("accelerate")
 		var brake := Input.get_action_strength("brake")
