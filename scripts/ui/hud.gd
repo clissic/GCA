@@ -20,6 +20,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 10
 	_build()
+	if Game.pide_tutorial():
+		var guia: Node = load("res://scripts/ui/tutorial.gd").new()
+		add_child(guia)
 
 
 func _process(delta: float) -> void:

@@ -6,6 +6,7 @@ const ESPERA_CAIDA := 1.2
 const AUTO_LEJOS := 70.0
 const SPAWN_RESPALDO := Vector3(597.0, 0.2, 19.0)
 const PARTIDA_PATH := "user://partida.cfg"
+const AJUSTES_PATH := "user://ajustes.cfg"
 const ESCENA_MUNDO := "res://scenes/world/montevideo.tscn"
 const ESCENA_TITULO := "res://scenes/ui/title_screen.tscn"
 
@@ -24,6 +25,15 @@ var _caida_id := 0
 var _continuar_pendiente := false
 var _auto_caida: Node3D
 var _auto_destruido := false
+var _escala := 1.0
+var _msaa := 0
+var _vegetacion := 0.0
+var _escala_base := 1.0
+var _msaa_base := 0
+var _tutorial_pedido := false
+var _tutorial_visto := false
+var _defaults := {}
+var _opciones: CanvasLayer
 
 
 func _enter_tree() -> void:
@@ -31,6 +41,9 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	_fotografiar_controles()
+	_leer_base_video()
+	_cargar_ajustes()
 	_shot = load("res://assets/audio/gunshot.wav")
 	_impact = load("res://assets/audio/impact.wav")
 	if not EventBus.weapon_fired.is_connected(_on_shot):
@@ -113,6 +126,10 @@ func start_new_game() -> void:
 	_continuar_pendiente = false
 	_caida_id += 1
 	_cayendo = false
+	_tutorial_pedido = false
+	# El banco mide la ciudad pelada. El tutorial solo sale de Nueva partida.
+	if not _tutorial_visto and not OS.get_cmdline_user_args().has("--bench"):
+		_tutorial_pedido = true
 	_cerrar_pausa()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	player = null
@@ -126,6 +143,7 @@ func start_continue() -> void:
 	_continuar_pendiente = true
 	_caida_id += 1
 	_cayendo = false
+	_tutorial_pedido = false
 	_cerrar_pausa()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	player = null
@@ -137,6 +155,7 @@ func exit_to_title() -> void:
 	_continuar_pendiente = false
 	_caida_id += 1
 	_cayendo = false
+	_tutorial_pedido = false
 	_cerrar_pausa()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	player = null
@@ -278,6 +297,10 @@ func apply_save() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("pause"):
 		return
+	if _opciones_abiertas():
+		cerrar_opciones()
+		get_viewport().set_input_as_handled()
+		return
 	if _cayendo or _reloading or not _puede_pausar():
 		get_viewport().set_input_as_handled()
 		return
@@ -322,6 +345,7 @@ func _asegurar_menu() -> void:
 
 
 func _cerrar_pausa() -> void:
+	cerrar_opciones()
 	var estaba := get_tree().paused
 	get_tree().paused = false
 	if _menu != null and is_instance_valid(_menu) and _menu.has_method("cerrar"):
@@ -495,3 +519,469 @@ func _ensure_holder() -> void:
 	_holder.name = "SfxHolder"
 	_holder.process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().root.add_child(_holder)
+
+
+func escala_actual() -> float:
+	return _escala
+
+
+func msaa_actual() -> int:
+	return _msaa
+
+
+func vegetacion_actual() -> float:
+	return _vegetacion
+
+
+func pide_tutorial() -> bool:
+	return _tutorial_pedido and not _tutorial_visto
+
+
+func tutorial_visto() -> bool:
+	return _tutorial_visto
+
+
+func preparar_tutorial_nuevo() -> bool:
+	_tutorial_pedido = not _tutorial_visto
+	return pide_tutorial()
+
+
+func marcar_tutorial_visto() -> void:
+	_tutorial_visto = true
+	_tutorial_pedido = false
+	_guardar_ajustes()
+
+
+func fijar_escala(valor: float) -> void:
+	_escala = _escala_valida(valor)
+	_aplicar_video()
+	_guardar_ajustes()
+
+
+func fijar_msaa(muestras: int) -> void:
+	_msaa = _msaa_valido(muestras)
+	_aplicar_video()
+	_guardar_ajustes()
+
+
+func fijar_vegetacion(metros: float) -> void:
+	_vegetacion = _vegetacion_valida(metros)
+	_aplicar_video()
+	_guardar_ajustes()
+
+
+func recargar_ajustes() -> void:
+	_escala = _escala_base
+	_msaa = _msaa_base
+	_vegetacion = 0.0
+	_tutorial_visto = false
+	_tutorial_pedido = false
+	_aplicar_mapa(_copia_defaults())
+	if not _cargar_ajustes():
+		_aplicar_video()
+
+
+func abrir_opciones() -> void:
+	_asegurar_opciones()
+	if _opciones.has_method("abrir"):
+		_opciones.call("abrir")
+	else:
+		_opciones.visible = true
+
+
+func cerrar_opciones() -> void:
+	if _opciones != null and is_instance_valid(_opciones) and _opciones.has_method("cerrar"):
+		_opciones.call("cerrar")
+
+
+func controles_de(accion: String) -> String:
+	return _serializar(accion)
+
+
+func nombre_control(accion: String) -> String:
+	if not InputMap.has_action(accion):
+		return "—"
+	var partes := PackedStringArray()
+	for ev in InputMap.action_get_events(accion):
+		if ev is InputEvent:
+			var nombre := _nombre_evento(ev)
+			if nombre != "":
+				partes.append(nombre)
+	if partes.is_empty():
+		return "—"
+	return " / ".join(partes)
+
+
+func asignar_tecla(accion: String, ev: InputEvent) -> String:
+	if not _defaults.has(accion):
+		return "Esa acción no se puede cambiar."
+	if _firma_evento(ev) == "":
+		return "Esa entrada no sirve."
+	var propuesto := _mapa_actual()
+	propuesto[accion] = [ev.duplicate()]
+	var pareja := _pareja(accion)
+	if pareja != "":
+		propuesto[pareja] = [ev.duplicate()]
+	if not _conjunto_valido(propuesto):
+		return "Esa tecla ya está en otro control."
+	_aplicar_mapa(propuesto)
+	_guardar_ajustes()
+	return ""
+
+
+func restablecer_controles() -> void:
+	_aplicar_mapa(_copia_defaults())
+	_guardar_ajustes()
+
+
+func aplicar_corte_vegetacion(nodo: Node) -> void:
+	if not (nodo is GeometryInstance3D):
+		return
+	var geo := nodo as GeometryInstance3D
+	# La vegetación no proyecta sombra, con o sin corte de distancia.
+	geo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	geo.visibility_range_begin = 0.0
+	geo.visibility_range_begin_margin = 0.0
+	if _vegetacion <= 0.0:
+		geo.visibility_range_end = 0.0
+		geo.visibility_range_end_margin = 0.0
+		geo.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		return
+	geo.visibility_range_end = _vegetacion
+	geo.visibility_range_end_margin = minf(16.0, _vegetacion * 0.25)
+	geo.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+
+
+func _fotografiar_controles() -> void:
+	_defaults.clear()
+	for accion in InputMap.get_actions():
+		var nombre := String(accion)
+		if nombre.begins_with("ui_"):
+			continue
+		var copia: Array = []
+		for ev in InputMap.action_get_events(accion):
+			if ev is InputEvent:
+				copia.append((ev as InputEvent).duplicate())
+		_defaults[nombre] = copia
+
+
+func _leer_base_video() -> void:
+	var ventana := get_tree().root
+	_escala_base = 1.0
+	_msaa_base = 0
+	if ventana != null:
+		var viva := float(ventana.scaling_3d_scale)
+		if viva > 0.2 and viva <= 1.0:
+			_escala_base = viva
+		# msaa_3d=2 del proyecto es 4×: Apagado=0, 2×=1, 4×=2, 8×=3.
+		_msaa_base = _muestras_de(int(ventana.msaa_3d))
+	_escala = _escala_base
+	_msaa = _msaa_base
+	_vegetacion = 0.0
+
+
+func _cargar_ajustes() -> bool:
+	if not FileAccess.file_exists(AJUSTES_PATH):
+		return false
+	var cfg := ConfigFile.new()
+	if cfg.load(AJUSTES_PATH) != OK:
+		return false
+	_escala = _escala_valida(float(cfg.get_value("video", "escala", _escala_base)))
+	_msaa = _msaa_valido(int(cfg.get_value("video", "msaa", _msaa_base)))
+	_vegetacion = _vegetacion_valida(float(cfg.get_value("video", "vegetacion", 0.0)))
+	_tutorial_visto = cfg.get_value("juego", "tutorial", false) == true
+	_leer_controles(cfg)
+	_aplicar_video()
+	return true
+
+
+func _guardar_ajustes() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("video", "escala", _escala)
+	cfg.set_value("video", "msaa", _msaa)
+	cfg.set_value("video", "vegetacion", _vegetacion)
+	cfg.set_value("juego", "tutorial", _tutorial_visto)
+	for accion in _defaults.keys():
+		var nombre := String(accion)
+		var actual := _serializar(nombre)
+		var base := _serializar_lista(_defaults[nombre])
+		if actual != base:
+			cfg.set_value("controles", nombre, actual)
+	cfg.save(AJUSTES_PATH)
+
+
+func _aplicar_video() -> void:
+	var ventana := get_tree().root
+	if ventana == null:
+		return
+	ventana.scaling_3d_scale = _escala
+	ventana.msaa_3d = _modo_msaa(_msaa)
+	for nodo in get_tree().get_nodes_in_group("vegetacion"):
+		aplicar_corte_vegetacion(nodo)
+
+
+func _leer_controles(cfg: ConfigFile) -> void:
+	if not cfg.has_section("controles"):
+		return
+	var propuesto := _copia_defaults()
+	var toco := false
+	for accion in _defaults.keys():
+		var nombre := String(accion)
+		if not cfg.has_section_key("controles", nombre):
+			continue
+		var eventos := _eventos_desde(str(cfg.get_value("controles", nombre, "")))
+		if eventos.is_empty():
+			return
+		propuesto[nombre] = eventos
+		toco = true
+	if not toco or not _conjunto_valido(propuesto):
+		return
+	_aplicar_mapa(propuesto)
+
+
+func _mapa_actual() -> Dictionary:
+	var mapa := {}
+	for accion in _defaults.keys():
+		var nombre := String(accion)
+		var lista: Array = []
+		if InputMap.has_action(nombre):
+			for ev in InputMap.action_get_events(nombre):
+				if ev is InputEvent:
+					lista.append((ev as InputEvent).duplicate())
+		mapa[nombre] = lista
+	return mapa
+
+
+func _copia_defaults() -> Dictionary:
+	var mapa := {}
+	for accion in _defaults.keys():
+		var lista: Array = []
+		var guardada: Array = _defaults[accion]
+		for ev in guardada:
+			if ev is InputEvent:
+				lista.append((ev as InputEvent).duplicate())
+		mapa[String(accion)] = lista
+	return mapa
+
+
+func _aplicar_mapa(mapa: Dictionary) -> void:
+	for accion in mapa.keys():
+		var nombre := String(accion)
+		if not InputMap.has_action(nombre):
+			continue
+		InputMap.action_erase_events(nombre)
+		var vistos := {}
+		var eventos: Array = mapa[accion]
+		for ev in eventos:
+			if not (ev is InputEvent):
+				continue
+			var firma := _firma_evento(ev)
+			if firma == "" or vistos.has(firma):
+				continue
+			vistos[firma] = true
+			var copia := (ev as InputEvent).duplicate()
+			if copia is InputEvent:
+				InputMap.action_add_event(nombre, copia)
+
+
+func _conjunto_valido(propuesto: Dictionary) -> bool:
+	var duenos := {}
+	for accion in propuesto.keys():
+		var eventos: Array = propuesto[accion]
+		if eventos.is_empty():
+			return false
+		var vistos := {}
+		for ev in eventos:
+			if not (ev is InputEvent):
+				return false
+			var firma := _firma_evento(ev)
+			if firma == "" or vistos.has(firma):
+				return false
+			vistos[firma] = true
+			if not duenos.has(firma):
+				duenos[firma] = []
+			var lista: Array = duenos[firma]
+			lista.append(String(accion))
+			duenos[firma] = lista
+	for firma in duenos.keys():
+		var acciones: Array = duenos[firma]
+		if acciones.size() == 1:
+			continue
+		if acciones.size() == 2 and _son_pareja(String(acciones[0]), String(acciones[1])):
+			continue
+		return false
+	return true
+
+
+func _pareja(accion: String) -> String:
+	match accion:
+		"move_forward":
+			return "accelerate"
+		"accelerate":
+			return "move_forward"
+		"move_back":
+			return "brake"
+		"brake":
+			return "move_back"
+		"move_left":
+			return "steer_left"
+		"steer_left":
+			return "move_left"
+		"move_right":
+			return "steer_right"
+		"steer_right":
+			return "move_right"
+		_:
+			return ""
+
+
+func _son_pareja(a: String, b: String) -> bool:
+	return a != "" and _pareja(a) == b
+
+
+func _firma_evento(ev: InputEvent) -> String:
+	if ev is InputEventKey:
+		var tecla := ev as InputEventKey
+		var codigo := int(tecla.physical_keycode)
+		if codigo == 0:
+			codigo = int(tecla.keycode)
+			if codigo == 0:
+				return ""
+			return "c%d" % codigo
+		return "k%d" % codigo
+	if ev is InputEventMouseButton:
+		var mouse := ev as InputEventMouseButton
+		return "m%d" % int(mouse.button_index)
+	return ""
+
+
+func _serializar(accion: String) -> String:
+	if not InputMap.has_action(accion):
+		return ""
+	var partes := PackedStringArray()
+	for ev in InputMap.action_get_events(accion):
+		if ev is InputEvent:
+			var firma := _firma_evento(ev)
+			if firma != "":
+				partes.append(firma)
+	return ",".join(partes)
+
+
+func _serializar_lista(eventos: Array) -> String:
+	var partes := PackedStringArray()
+	for ev in eventos:
+		if ev is InputEvent:
+			var firma := _firma_evento(ev)
+			if firma != "":
+				partes.append(firma)
+	return ",".join(partes)
+
+
+func _eventos_desde(texto: String) -> Array:
+	var salida: Array = []
+	var vistos := {}
+	if texto.strip_edges() == "":
+		return salida
+	for parte in texto.split(","):
+		var ev: InputEvent = _evento_desde(parte.strip_edges())
+		if ev == null:
+			continue
+		var firma := _firma_evento(ev)
+		if firma == "" or vistos.has(firma):
+			continue
+		vistos[firma] = true
+		salida.append(ev)
+	return salida
+
+
+func _evento_desde(trozo: String):
+	if trozo.begins_with("k") and trozo.substr(1).is_valid_int():
+		var tecla := InputEventKey.new()
+		tecla.physical_keycode = int(trozo.substr(1)) as Key
+		return tecla
+	if trozo.begins_with("m") and trozo.substr(1).is_valid_int():
+		var mouse := InputEventMouseButton.new()
+		mouse.button_index = int(trozo.substr(1)) as MouseButton
+		return mouse
+	return null
+
+
+func _nombre_evento(ev: InputEvent) -> String:
+	if ev is InputEventKey:
+		var tecla := ev as InputEventKey
+		var codigo := tecla.physical_keycode
+		if codigo == KEY_NONE:
+			codigo = tecla.keycode
+		if codigo == KEY_NONE:
+			return ""
+		return OS.get_keycode_string(codigo)
+	if ev is InputEventMouseButton:
+		var indice := int((ev as InputEventMouseButton).button_index)
+		match indice:
+			MOUSE_BUTTON_LEFT:
+				return "Mouse izq."
+			MOUSE_BUTTON_RIGHT:
+				return "Mouse der."
+			MOUSE_BUTTON_MIDDLE:
+				return "Mouse medio"
+			MOUSE_BUTTON_WHEEL_UP:
+				return "Rueda arriba"
+			MOUSE_BUTTON_WHEEL_DOWN:
+				return "Rueda abajo"
+			_:
+				return "Mouse %d" % indice
+	return ""
+
+
+func _escala_valida(valor: float) -> float:
+	var mejor := 1.0
+	var dist := absf(valor - 1.0)
+	for candidata in [0.5, 0.75, 1.0]:
+		var delta := absf(valor - candidata)
+		if delta < dist:
+			dist = delta
+			mejor = candidata
+	return mejor
+
+
+func _msaa_valido(muestras: int) -> int:
+	if muestras == 0 or muestras == 2 or muestras == 4:
+		return muestras
+	return _msaa_base
+
+
+func _muestras_de(modo: int) -> int:
+	if modo == int(Viewport.MSAA_2X):
+		return 2
+	if modo == int(Viewport.MSAA_4X):
+		return 4
+	if modo == int(Viewport.MSAA_8X):
+		return 4
+	return 0
+
+
+func _modo_msaa(muestras: int) -> int:
+	if muestras == 2:
+		return Viewport.MSAA_2X
+	if muestras >= 4:
+		return Viewport.MSAA_4X
+	return Viewport.MSAA_DISABLED
+
+
+func _vegetacion_valida(metros: float) -> float:
+	if metros <= 0.0:
+		return 0.0
+	return clampf(metros, 20.0, 200.0)
+
+
+func _asegurar_opciones() -> void:
+	if _opciones != null and is_instance_valid(_opciones):
+		return
+	var menu := load("res://scripts/ui/opciones.gd").new() as CanvasLayer
+	menu.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(menu)
+	_opciones = menu
+
+
+func _opciones_abiertas() -> bool:
+	return _opciones != null and is_instance_valid(_opciones) and _opciones.visible
